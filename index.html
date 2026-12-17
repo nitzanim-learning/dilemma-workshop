@@ -291,7 +291,8 @@ function suggest(trigger){
  document.getElementById('ai-copy').innerHTML='<p><strong>'+(shownOption?'דרך פעולה אפשרית':!proposal.source?'חסר תיאור קצר':proposal.known?'הצעה לפי המקרה':'כיוון לבדיקה')+'</strong></p><p class="ai-text">'+esc(proposal.text)+'</p>'+
   (shownOption&&shownOption[1]?'<dl class="ai-tradeoff"><div><dt>מה זה מקדם?</dt><dd>'+esc(shownOption[1])+'</dd></div><div><dt>מה דורש או מסכן?</dt><dd>'+esc(shownOption[2])+'</dd></div></dl>':'')+(proposal.source?'<p class="ai-source">מתוך מה שנכתב: <q>'+esc(proposal.source)+'</q></p>':'');
  var control=document.getElementById('ai-controls');
- control.innerHTML=shownOption?(availableSlot()>=0?button('ai-option','הוספה כחלופה לעריכה','quiet'):'<p>כל החלופות תפוסות. ההצעה לא מחליפה דבר שנכתב.</p>'):suggestionTarget&&suggestedQuestion?button('ai-use',/[?]\s*$/.test(proposal.text)?'שימוש בשאלה הזאת':'שימוש בהצעה הזאת','quiet'):'';
+ var applyLabel=suggestionTarget==='answer'||suggestionTarget==='frame'?'שימוש בהצעה הזאת':'שימוש בשאלה הזאת';
+ control.innerHTML=shownOption?(availableSlot()>=0?button('ai-option','הוספה כחלופה לעריכה','quiet'):'<p>כל החלופות תפוסות. ההצעה לא מחליפה דבר שנכתב.</p>'):suggestionTarget&&suggestedQuestion?button('ai-use',applyLabel,'quiet'):'';
  trigger.textContent=list.length>1?(phase===7?'הצעת דרך פעולה נוספת':'הצעה נוספת'):(phase===7?'הצעת דרך פעולה':'קבלת הצעה לשלב הזה');
 }
 function addSuggestedOption(){
