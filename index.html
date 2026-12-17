@@ -219,7 +219,7 @@ function suggestionSet(s,n){
   who=c.people.map(quote).join(' וגם '), signal=c.signal&&quote(c.signal), alt=c.fork&&c.fork.map(quote),
   q=crop(normalize(s.question).replace(/[?!.]+$/,''),94), a=crop(normalize(s.answer),105),
   picked=s.options[s.picked], list=[];
- function add(text,option){list.push({text:text,option:option,source:c.newSource||c.source,known:p!==other});}
+ function add(text,option,target){list.push({text:text,option:option,target:target||(n===2?'facts':n===3?'echo':n===4?'question':''),source:c.newSource||c.source,known:p!==other});}
  if((c.first.match(/[א-ת]+/g)||[]).length<2&&p===other){return [{text:'כדי לקבל הצעה שמבוססת על המקרה, כדאי להוסיף מי מעורב ומה קרה בפועל. גם משפט אחד מספיק להתחלה.'}];}
  if(p===sensitive){var safe=['','האם יש סכנה כרגע, ומי הגורם האחראי במסגרת שצריך לעדכן בהקדם?','איזו תמיכה תעזור לך לא להישאר לבד עם מה שתואר?','מה צריך לקרות קודם כדי שמי שעלול להיפגע יהיה בטוח?','איזו פעולה מידית עולה מהמענה, ומה צריך לברר עם הגורם האחראי?','איך לנסח את הדילמה סביב הבטיחות והאחריות להמשך?','אם יש סכנה מיידית, יש לפנות לשירותי החירום המקומיים. יש לערב בהקדם את הגורם האחראי לבטיחות במסגרת ולפעול לפי הנוהל.','לברר עם הגורם האחראי מי מטפל, מה הפעולה הבאה ואיך שומרים על פרטיות המעורבים.'];add(safe[n-1]);return list;}
  if(n===2){
@@ -246,13 +246,13 @@ function suggestionSet(s,n){
  }
  if(n===5){
   if(q)add('כדי לענות על '+quote(q)+': מה בתיאור'+(signal?', ובפרט '+signal+',':'')+' תומך בתשובה שלך, ומה עדיין לא ידוע?');
-  if(p!==other)add('אפשר להתחיל ב״חשוב לי '+p[4]+', ואני רוצה לבדוק איך גם '+p[5]+'״. מה בתיאור מחזק או משנה את הכיוון הזה?');
+  if(p!==other)add('אפשר להתחיל ב״חשוב לי '+p[4]+', ואני רוצה לבדוק איך גם '+p[5]+'״. מה בתיאור מחזק או משנה את הכיוון הזה?',null,'answer');
   if(c.number)add('מה אפשר ללמוד על השאלה שבחרת ממה שכתבת על '+quote(c.number)+', ומה הנתון הזה עדיין לא מספר?');
-  add('אפשר להתחיל בתשובה זמנית: ״כרגע נראה לי ש… כי במקרה עצמו…״. מה צריך לברר כדי לדעת אם לשנות אותה?');
+  add('אפשר להתחיל בתשובה זמנית: ״כרגע נראה לי ש… כי במקרה עצמו…״. מה צריך לברר כדי לדעת אם לשנות אותה?',null,'answer');
  }
  if(n===6){
   if(a)add('במענה כתבת '+quote(a)+'. איך אפשר להפוך את הנקודה הזאת לשאלה על מה שתיארת'+(signal?' לגבי '+signal:'')+'?');
-  if(p!==other)add('ניסוח אפשרי: איך אפשר '+p[4]+' ובמקביל '+p[5]+'?');
+  if(p!==other)add('ניסוח אפשרי: איך אפשר '+p[4]+' ובמקביל '+p[5]+'?',null,'frame');
   if(alt)add('האם המענה משאיר את הבחירה בין '+alt[0]+' לבין '+alt[1]+', או שאפשר לנסח שאלה שפותחת דרך נוספת?');
   add('נסו לנסח ״איך אפשר… בלי ש…?״ ולהשלים את שני הצדדים עם מה שבאמת חשוב לשמור במקרה הזה.');
  }
@@ -266,9 +266,9 @@ function suggestionSet(s,n){
  if(n===8){
   if(picked&&picked.idea.trim())add('בחרת '+quote(crop(normalize(picked.idea),96))+'. מה אפשר לעשות ראשון, ומתי?');
   add(p[12]);
-  if(picked&&picked.cost.trim())add('כתבת שהמחיר או הסיכון הוא '+quote(crop(normalize(picked.cost),82))+'. מה יאותת שהוא גבוה מדי?');
+  if(picked&&picked.cost.trim())add('כתבת שהמחיר או הסיכון הוא '+quote(crop(normalize(picked.cost),82))+'. מה יאותת שהוא גבוה מדי?',null,'check');
   if(p!==other)add('איזו חלופה עוזרת יותר '+p[4]+' בלי לוותר על האפשרות '+p[5]+'?');
-  add('מה יהיה סימן שתרצי להמשיך עם החלופה, ומה יהיה סימן שצריך לשנות כיוון?');
+  add('מה יהיה סימן שתרצי להמשיך עם החלופה, ומה יהיה סימן שצריך לשנות כיוון?',null,'check');
  }
  return list;
 }
@@ -279,19 +279,19 @@ function workRecap(){
  var rows=items.filter(function(i){return phase>i[2]&&i[1].trim();}).map(function(i){return '<div><dt>'+i[0]+'</dt><dd>'+esc(i[1])+'</dd></div>';}).join('');
  return '<div class="work-recap">'+reference('המקרה כפי שתואר בהתחלה',data.first)+(rows?'<details class="reference" open><summary>מה כתבתי ובחרתי עד עכשיו</summary><dl>'+rows+'</dl></details>':'')+'</div>';
 }
-var suggestedQuestion='', suggestionCycles={}, shownOption=null;
-function questionHelp(){return '<aside class="ai-box" aria-label="אפשר לנסות עם AI"><h3>אפשר לנסות עם AI</h3><p class="ai-step">הצעה מקומית לפי מה שנכתב. שום טקסט לא נשלח.</p>'+button('ai',phase===7?'הצעת דרך פעולה':'קבלת הצעה לשלב הזה','secondary')+'<div class="ai-result" id="ai-result" hidden><div id="ai-copy" role="status" aria-atomic="true"></div><div id="ai-controls"></div></div></aside>';}
+var suggestedQuestion='', suggestionCycles={}, shownOption=null,suggestionTarget='';
+function questionHelp(){return '<aside class="ai-box" aria-label="אפשר לנסות עם AI"><h3>אפשר לנסות עם AI</h3><p class="ai-step">הצעה מקומית לפי מה שנכתב.</p>'+button('ai',phase===7?'הצעת דרך פעולה':'קבלת הצעה לשלב הזה','secondary')+'<div class="ai-result" id="ai-result" hidden><div id="ai-copy" role="status" aria-atomic="true"></div><div id="ai-controls"></div></div></aside>';}
 function availableSlot(){var i=data.options.findIndex(function(o){return !o.idea.trim()&&!o.win.trim()&&!o.cost.trim();});return i>=0?i:data.options.length<3?data.options.length:-1;}
 function suggest(trigger){
  if(phase<2||phase>8)return;
  var list=suggestionSet(data,phase), signature=list.map(function(i){return i.text+'\0'+(i.source||'');}).join('\n'), previous=suggestionCycles[phase];
- var index=previous&&previous.signature===signature?(previous.index+1)%list.length:0, proposal=list[index];
+ var index=previous&&previous.signature===signature?(previous.index+1)%list.length:0, proposal=list[index];suggestionTarget=proposal.target||'';
  suggestionCycles[phase]={signature:signature,index:index};suggestedQuestion=proposal.source?proposal.text:'';shownOption=proposal.option||null;
  document.getElementById('ai-result').hidden=false;
  document.getElementById('ai-copy').innerHTML='<p><strong>'+(shownOption?'דרך פעולה אפשרית':!proposal.source?'חסר תיאור קצר':proposal.known?'הצעה לפי המקרה':'כיוון לבדיקה')+'</strong></p><p class="ai-text">'+esc(proposal.text)+'</p>'+
   (shownOption&&shownOption[1]?'<dl class="ai-tradeoff"><div><dt>מה זה מקדם?</dt><dd>'+esc(shownOption[1])+'</dd></div><div><dt>מה דורש או מסכן?</dt><dd>'+esc(shownOption[2])+'</dd></div></dl>':'')+(proposal.source?'<p class="ai-source">מתוך מה שנכתב: <q>'+esc(proposal.source)+'</q></p>':'');
  var control=document.getElementById('ai-controls');
- control.innerHTML=shownOption?(availableSlot()>=0?button('ai-option','הוספה כחלופה לעריכה','quiet'):'<p>כל החלופות תפוסות. ההצעה לא מחליפה דבר שנכתב.</p>'):phase===4&&suggestedQuestion?button('ai-use','שימוש בשאלה הזאת','quiet'):'';
+ control.innerHTML=shownOption?(availableSlot()>=0?button('ai-option','הוספה כחלופה לעריכה','quiet'):'<p>כל החלופות תפוסות. ההצעה לא מחליפה דבר שנכתב.</p>'):suggestionTarget&&suggestedQuestion?button('ai-use',/[?]\s*$/.test(proposal.text)?'שימוש בשאלה הזאת':'שימוש בהצעה הזאת','quiet'):'';
  trigger.textContent=list.length>1?(phase===7?'הצעת דרך פעולה נוספת':'הצעה נוספת'):(phase===7?'הצעת דרך פעולה':'קבלת הצעה לשלב הזה');
 }
 function addSuggestedOption(){
@@ -308,30 +308,48 @@ if(phase===3)return step('איפה המקרה פוגש אותי בעבודה? מ
 if(phase===4)return step('כדאי להעלות שאלה שתפתח עוד זווית על המקרה, מעבר לעובדות שכבר ביררתי.')+promptChoices()+field('question','השאלה שאבחר לשאול','מה חשוב לי להבין לפני שאבחר דרך פעולה?',data.question)+questionHelp()+actions(true,'למענה על שאלה אחת');
 if(phase===5)return step('עכשיו אפשר לענות בקצרה על השאלה שנבחרה ולשים לב אם התשובה משנה את האופן שבו אני רואה את הדילמה.')+field('answer','המענה שלי','הבנתי שחשוב לי…',data.answer)+questionHelp()+actions(true,'לניסוח מחדש');
 if(phase===6)return step('בעקבות התשובה, מה השאלה המדויקת עכשיו? אפשר לנסח את הדילמה מחדש במשפט אחד.')+field('frame','הדילמה בניסוח החדש','איך אפשר… בלי לוותר על…?',data.frame)+questionHelp()+actions(true,'להצעת דרכי פעולה');
-if(phase===7)return step('אילו דרכי פעולה עונות על הדילמה בניסוח החדש? כדאי להשוות לפחות שתיים: מה כל אחת מקדמת, מה היא דורשת ומה עלול להיפגע?')+'<div class="compare">'+data.options.map(function(o,i){return '<section class="option"><h3><bdi>0'+(i+1)+'</bdi>חלופה '+['א׳','ב׳','ג׳'][i]+'</h3>'+field('idea'+i,'מה אפשר לעשות?','דרך פעולה אפשרית',o.idea,{optional:i===2})+field('win'+i,'מה זה מקדם?','יתרון אחד',o.win,{short:true,optional:true})+field('cost'+i,'מה המחיר או הסיכון?','מחיר או סיכון אחד',o.cost,{short:true,optional:true})+'</section>';}).join('')+'</div>'+(data.options.length<3?'<div class="row-actions">'+button('add','הוספת חלופה שלישית','quiet')+'</div>':'')+'<details class="reference"><summary>עוד זווית להשוואה</summary><p>איך כל חלופה תשפיע על האנשים המעורבים? מה תלוי בי, ובמה אצטרך עזרה?</p></details>'+questionHelp()+actions(true,'לבחירת חלופה');
-if(phase===8){var choices=data.options.map(function(o,i){return o.idea.trim()?'<label class="choice'+(data.picked===i?' chosen':'')+'"><input type="radio" name="choice" value="'+i+'"'+(data.picked===i?' checked':'')+'><span><small>חלופה '+['א׳','ב׳','ג׳'][i]+'</small>'+esc(o.idea)+'</span></label>':'';}).join('');return step('מה רלוונטי לי ומה אני רוצה לנסות? כדאי לבחור צעד קטן שביכולתי לעשות ולחשוב מראש איך לבדוק אם הוא עזר.')+'<fieldset class="choice-group" id="choices"><legend>איזו דרך פעולה כדאי לי לנסות?</legend>'+choices+'</fieldset>'+field('action','הצעד הראשון שלי','ליזום שיחה, לקבוע כלל או לבדוק…',data.action)+field('when','מתי אנסה?','למשל: במפגש הצוות הקרוב',data.when,{short:true,optional:true})+field('check','איך אדע אם הצעד עזר?','למשל: לבדוק אם נדרש פחות תיאום חוזר',data.check,{short:true,optional:true})+questionHelp()+actions(true,'לסיכום האישי');}}
+if(phase===7)return step('אילו דרכי פעולה עונות על הדילמה בניסוח החדש? כדאי להשוות לפחות שתיים: מה כל אחת מקדמת, מה היא דורשת ומה עלול להיפגע?')+'<div class="compare">'+data.options.map(function(o,i){return '<section class="option"><h3><bdi>0'+(i+1)+'</bdi>חלופה '+['א׳','ב׳','ג׳'][i]+'</h3>'+field('idea'+i,'מה אפשר לעשות?','דרך פעולה אפשרית',o.idea,{optional:i>=1})+field('win'+i,'מה זה מקדם?','יתרון אחד',o.win,{short:true,optional:true})+field('cost'+i,'מה המחיר או הסיכון?','מחיר או סיכון אחד',o.cost,{short:true,optional:true})+'</section>';}).join('')+'</div>'+(data.options.length<3?'<div class="row-actions">'+button('add','הוספת חלופה שלישית','quiet')+'</div>':'')+'<details class="reference"><summary>עוד זווית להשוואה</summary><p>איך כל חלופה תשפיע על האנשים המעורבים? מה תלוי בי, ובמה אצטרך עזרה?</p></details>'+questionHelp()+actions(true,'לבחירת חלופה');
+if(phase===8){var choices=data.options.map(function(o,i){return o.idea.trim()?'<label class="choice'+(data.picked===i?' chosen':'')+'"><input type="radio" name="choice" value="'+i+'"'+(data.picked===i?' checked':'')+'><span><small>חלופה '+['א׳','ב׳','ג׳'][i]+'</small>'+esc(o.idea)+'</span></label>':'';}).join('');return step('מה רלוונטי לי ומה אני רוצה לנסות? כדאי לבחור צעד קטן שביכולתי לעשות ולחשוב מראש איך לבדוק אם הוא עזר.')+'<fieldset class="choice-group" id="choices"><legend>איזו דרך פעולה כדאי לי לנסות?</legend>'+choices+'</fieldset>'+field('action','הצעד הראשון שלי','ליזום שיחה, לקבוע כלל או לבדוק…',data.action,{optional:true})+field('when','מתי אנסה?','למשל: במפגש הצוות הקרוב',data.when,{short:true,optional:true})+field('check','איך אדע אם הצעד עזר?','למשל: לבדוק אם נדרש פחות תיאום חוזר',data.check,{short:true,optional:true})+questionHelp()+actions(true,'לסיכום האישי');}}
 function filledOptions(){return data.options.filter(function(o){return o.idea.trim();});}
-function summary(){var chosen=data.options[data.picked];return title('מהדילמה לצעד','הסיכום האישי שלי','אפשר להעתיק את הסיכום כדי לשמור אותו או לשתף לפי הצורך.')+'<div class="quote"><h3>הדילמה בניסוח שלי</h3><p>'+esc(data.frame)+'</p></div><div class="summary-grid"><section class="summary-box"><h3>החלופות ששקלתי</h3><ol>'+filledOptions().map(function(o){return '<li>'+esc(o.idea)+(o.win.trim()||o.cost.trim()?'<dl>'+(o.win.trim()?'<dt>מקדם</dt><dd>'+esc(o.win)+'</dd>':'')+(o.cost.trim()?'<dt>דורש או מסכן</dt><dd>'+esc(o.cost)+'</dd>':'')+'</dl>':'')+'</li>';}).join('')+'</ol></section><section class="summary-box action"><h3>הצעד שאנסה</h3><dl><dt>חלופה שנבחרה</dt><dd>'+esc(chosen?chosen.idea:'')+'</dd><dt>צעד ראשון</dt><dd>'+esc(data.action)+'</dd>'+(data.when.trim()?'<dt>מתי?</dt><dd>'+esc(data.when)+'</dd>':'')+(data.check.trim()?'<dt>איך אבדוק?</dt><dd>'+esc(data.check)+'</dd>':'')+'</dl></section></div><div class="form-actions">'+button('back','חזרה לעריכה','quiet')+button('copy','העתקת סיכום','primary','copy')+'</div><p class="status" id="copy-status" role="status"></p><textarea class="copy-fallback" id="copy-fallback" aria-label="טקסט הסיכום להעתקה ידנית" readonly hidden></textarea><div class="reuse"><h3>עולה דילמה חדשה?</h3><p>אפשר לחזור לכאן בכל פעם שעולה דילמה מהעבודה.</p>'+button('new','התחלת דילמה חדשה','secondary','arrow')+'</div>';}
-function summaryText(){var picked=data.options[data.picked];return ['סיכום אישי | מהדילמה לצעד','','הדילמה: '+data.frame,'','החלופות ששקלתי:'].concat(filledOptions().map(function(o,i){return (i+1)+'. '+o.idea+(o.win.trim()?'\nמה זה מקדם: '+o.win:'')+(o.cost.trim()?'\nמה המחיר או הסיכון: '+o.cost:'');}),['','חלופה שנבחרה: '+(picked?picked.idea:''),'הצעד הראשון שלי: '+data.action]).concat(data.when.trim()?['מתי: '+data.when]:[],data.check.trim()?['איך אדע אם עזר: '+data.check]:[]).join('\n');}
+function summary(){var chosen=data.options[data.picked];return title('מהדילמה לצעד','הסיכום האישי שלי','אפשר להעתיק את הסיכום כדי לשמור אותו או לשתף לפי הצורך.')+'<div class="quote"><h3>הדילמה בניסוח שלי</h3><p>'+esc(data.frame)+'</p></div><div class="summary-grid"><section class="summary-box"><h3>החלופות ששקלתי</h3><ol>'+filledOptions().map(function(o){return '<li>'+esc(o.idea)+(o.win.trim()||o.cost.trim()?'<dl>'+(o.win.trim()?'<dt>מקדם</dt><dd>'+esc(o.win)+'</dd>':'')+(o.cost.trim()?'<dt>דורש או מסכן</dt><dd>'+esc(o.cost)+'</dd>':'')+'</dl>':'')+'</li>';}).join('')+'</ol></section><section class="summary-box action"><h3>הצעד שאנסה</h3><dl><dt>חלופה שנבחרה</dt><dd>'+esc(chosen?chosen.idea:'')+'</dd><dt>צעד ראשון</dt><dd>'+esc(data.action)+'</dd>'+(data.when.trim()?'<dt>מתי?</dt><dd>'+esc(data.when)+'</dd>':'')+(data.check.trim()?'<dt>איך אבדוק?</dt><dd>'+esc(data.check)+'</dd>':'')+'</dl></section></div><div class="form-actions">'+button('back','חזרה לעריכה','quiet')+button('copy','העתקת סיכום','primary','copy')+button('download','הורדת הסיכום למכשיר','secondary')+'</div><p class="status" id="copy-status" role="status"></p><textarea class="copy-fallback" id="copy-fallback" aria-label="טקסט הסיכום להעתקה ידנית" readonly hidden></textarea><div class="reuse"><h3>עולה דילמה חדשה?</h3><p>אפשר לחזור לכאן בכל פעם שעולה דילמה מהעבודה.</p>'+button('new','התחלת דילמה חדשה','secondary','arrow')+'</div>';}
+function summaryText(){
+ var lines=['סיכום אישי | מהדילמה לצעד'];
+ function add(label,value){if(value&&value.trim())lines.push('',label+':',value);}
+ add('הדילמה כפי שעלתה בהתחלה',data.first);
+ add('מה ידוע ומה עוד צריך לברר',data.facts);
+ add('מה המקרה מעורר בי',data.echo);
+ add('השאלה שבחרתי',data.question);
+ add('המענה שלי',data.answer);
+ add('הדילמה בניסוח שלי',data.frame);
+ var options=filledOptions();
+ if(options.length){lines.push('','החלופות ששקלתי:');options.forEach(function(o,i){lines.push((i+1)+'. '+o.idea);if(o.win.trim())lines.push('   מה זה מקדם: '+o.win);if(o.cost.trim())lines.push('   מה המחיר או הסיכון: '+o.cost);});}
+ var picked=data.options[data.picked];
+ if(picked)lines.push('','החלופה שנבחרה: '+picked.idea);
+ add('הצעד הראשון שלי',data.action);
+ add('מתי אנסה',data.when);
+ add('איך אדע אם הצעד עזר',data.check);
+ return lines.join('\n');
+}
+function downloadSummary(){var blob=new Blob(['\ufeff',summaryText()],{type:'text/plain;charset=utf-8'});var url=URL.createObjectURL(blob);var link=document.createElement('a');link.href=url;link.download='סיכום-אישי-מהדילמה-לצעד.txt';document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);}
 var resetTrigger=reset;
 function resetBox(){return '<section class="resetbox" id="resetbox" aria-label="אישור התחלה מחדש" hidden><p id="reset-heading" tabindex="-1">התחלה מחדש תמחק את התשובות מהלשונית. כדי לשמור את הסיכום, יש להעתיק אותו קודם.</p><div class="row-actions">'+button('reset-cancel','ביטול','quiet')+button('reset-confirm','מחיקה והתחלה מחדש','danger')+'</div></section>';}
-function render(focus){suggestedQuestion='';shownOption=null;document.getElementById('hero').classList.toggle('compact',phase!==0);reset.hidden=phase===0;reset.setAttribute('aria-expanded','false');root.innerHTML=phase===0?intro():(phase<summaryPhase?progress():'')+'<section class="card" aria-labelledby="phase-title">'+(phase===summaryPhase?summary():content())+'</section>'+resetBox();if(focus){var heading=document.getElementById('phase-title');heading.focus();window.scrollTo(0,0);}}
+function render(focus){suggestedQuestion='';shownOption=null;suggestionTarget='';document.getElementById('hero').classList.toggle('compact',phase!==0);reset.hidden=phase===0;reset.setAttribute('aria-expanded','false');root.innerHTML=phase===0?intro():(phase<summaryPhase?progress():'')+'<section class="card" aria-labelledby="phase-title">'+(phase===summaryPhase?summary():content())+'</section>'+resetBox();if(focus){var heading=document.getElementById('phase-title');heading.focus();window.scrollTo(0,0);}}
 function move(n){phase=n;if(n<summaryPhase)maxPhase=Math.max(maxPhase,n);render(true);}
 function clearError(){var e=document.getElementById('error');if(e){e.hidden=true;e.textContent='';}var invalid=root.querySelector('[aria-invalid="true"]');if(invalid){invalid.removeAttribute('aria-invalid');invalid.removeAttribute('aria-describedby');}}
 function fail(id,message){var e=document.getElementById('error');e.hidden=false;e.textContent=message;var target=document.getElementById(id);if(id==='choices')target=target.querySelector('input');if(target){target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby','error');target.focus();}}
 root.addEventListener('input',function(event){var t=event.target;var k=t.getAttribute('data-key');if(!k)return;var match=k.match(/^(idea|win|cost)([0-2])$/);if(match){data.options[+match[2]][match[1]]=t.value;if(match[1]==='idea'&&!t.value.trim()&&data.picked===+match[2])data.picked=null;}else data[k]=t.value;clearError();});
 root.addEventListener('change',function(event){var t=event.target;if(t.name==='choice'){data.picked=+t.value;Array.prototype.forEach.call(root.querySelectorAll('.choice'),function(node){node.classList.toggle('chosen',node.querySelector('input').checked);});clearError();}});
-function missing(n){if(n===1&&!data.first.trim())return ['first','כדי להמשיך, צריך לכתוב בקצרה מה הדילמה.'];if(n===4&&!data.question.trim())return ['question','כדי להמשיך, צריך לבחור או לכתוב שאלה אחת.'];if(n===5&&!data.answer.trim())return ['answer','כדי להמשיך, צריך לענות בקצרה על השאלה.'];if(n===6&&!data.frame.trim())return ['frame','כדי להמשיך, צריך לנסח את הדילמה במשפט אחד.'];if(n===7){if(!data.options[0].idea.trim())return ['idea0','כדי להמשיך, צריך למלא את החלופה הראשונה.'];if(!data.options[1].idea.trim())return ['idea1','כדי להשוות, צריך למלא גם חלופה שנייה.'];if(data.options[0].idea.trim()===data.options[1].idea.trim())return ['idea1','כדי להשוות, צריך שתי חלופות שונות.'];}if(n===8){if(data.picked===null)return ['choices','כדי להמשיך, צריך לבחור חלופה אחת לניסיון.'];if(!data.action.trim())return ['action','כדי להמשיך, צריך להגדיר צעד ראשון שאפשר לנסות.'];}return null;}
+function missing(n){if(n===1&&!data.first.trim())return ['first','כדי להמשיך, צריך לכתוב בקצרה מה הדילמה.'];if(n===4&&!data.question.trim())return ['question','כדי להמשיך, צריך לבחור או לכתוב שאלה אחת.'];if(n===5&&!data.answer.trim())return ['answer','כדי להמשיך, צריך לענות בקצרה על השאלה.'];if(n===6&&!data.frame.trim())return ['frame','כדי להמשיך, צריך לנסח את הדילמה במשפט אחד.'];if(n===7){if(!data.options[0].idea.trim())return ['idea0','כדי להמשיך, צריך למלא את החלופה הראשונה.'];if(data.options[1].idea.trim()&&data.options[0].idea.trim()===data.options[1].idea.trim())return ['idea1','כדי להשוות, צריך שתי חלופות שונות.'];}if(n===8&&data.picked===null)return ['choices','כדי להמשיך, צריך לבחור חלופה אחת לניסיון.'];return null;}
 function advance(){clearError();var e=missing(phase);if(e)return fail(e[0],e[1]);move(phase+1);}
 function jump(target){if(target>maxPhase)return;for(var i=1;i<target;i++){var e=missing(i);if(e){move(i);return fail(e[0],e[1]);}}move(target);}
-function setQuestion(q){var el=document.getElementById('question');if(!el||!q)return;data.question=q;el.value=q;clearError();el.focus();}
+function setQuestion(q){var el=document.getElementById(suggestionTarget);if(!el||!q)return;data[suggestionTarget]=q;el.value=q;clearError();el.focus();}
 function copySummary(){var text=summaryText();var status=document.getElementById('copy-status');var fallback=document.getElementById('copy-fallback');function manual(){fallback.hidden=false;fallback.value=text;fallback.focus();fallback.select();status.textContent='אם ההעתקה לא זמינה בדפדפן, אפשר לסמן את הטקסט ולהעתיק אותו ידנית.';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){status.textContent='הסיכום הועתק.';},manual);}else manual();}
 function askReset(trigger){var box=document.getElementById('resetbox');resetTrigger=trigger;box.hidden=false;reset.setAttribute('aria-expanded','true');document.getElementById('reset-heading').focus();}
 reset.addEventListener('click',function(){var box=document.getElementById('resetbox');if(box.hidden)askReset(reset);else{box.hidden=true;reset.setAttribute('aria-expanded','false');}});
-root.addEventListener('click',function(event){var b=event.target.closest('[data-action]');if(!b||b.disabled)return;var a=b.getAttribute('data-action');if(a==='start'){data=empty();move(1);}else if(a==='next')advance();else if(a==='back')move(phase-1);else if(a.indexOf('phase-')===0)jump(+a.slice(6));else if(a==='ai')suggest(b);else if(a==='ai-option')addSuggestedOption();else if(a==='ai-use')setQuestion(suggestedQuestion);else if(a.indexOf('question-')===0)setQuestion(guideQuestions[+a.slice(9)]);else if(a==='add'){if(data.options.length<3){data.options.push(option());render(false);document.getElementById('idea2').focus();}}else if(a==='copy')copySummary();else if(a==='new')askReset(b);else if(a==='reset-cancel'){document.getElementById('resetbox').hidden=true;reset.setAttribute('aria-expanded','false');resetTrigger.focus();}else if(a==='reset-confirm'){data=empty();suggestionCycles={};maxPhase=0;move(0);}});
+root.addEventListener('click',function(event){var b=event.target.closest('[data-action]');if(!b||b.disabled)return;var a=b.getAttribute('data-action');if(a==='start'){data=empty();move(1);}else if(a==='next')advance();else if(a==='back')move(phase-1);else if(a.indexOf('phase-')===0)jump(+a.slice(6));else if(a==='ai')suggest(b);else if(a==='ai-option')addSuggestedOption();else if(a==='ai-use')setQuestion(suggestedQuestion);else if(a.indexOf('question-')===0)setQuestion(guideQuestions[+a.slice(9)]);else if(a==='add'){if(data.options.length<3){data.options.push(option());render(false);document.getElementById('idea2').focus();}}else if(a==='copy')copySummary();else if(a==='download')downloadSummary();else if(a==='new')askReset(b);else if(a==='reset-cancel'){document.getElementById('resetbox').hidden=true;reset.setAttribute('aria-expanded','false');resetTrigger.focus();}else if(a==='reset-confirm'){data=empty();suggestionCycles={};maxPhase=0;move(0);}});
 window.addEventListener('pagehide',function(e){if(e.persisted){data=empty();suggestionCycles={};phase=0;maxPhase=0;render(false);}});
 render(false);
 })();
 </script>
 </body>
-</html>
+              </html>
